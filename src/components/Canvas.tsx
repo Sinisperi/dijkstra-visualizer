@@ -1,13 +1,15 @@
-import {useRef, useState} from 'react'
-import type { Node, Edge } from '../types/graph'
+import {useEffect, useRef, useState} from 'react'
+import type { GraphNode, GraphEdge } from '../types/graph'
 import type {Vector2} from '../types/math'
-import { Route } from './Route'
+import { Route, Node } from './'
+
 import { clampNum } from '../engine/math'
 
 interface CanvasProps {
-	nodes: Node[],
-	edges: Edge[]
-	editMode: "connect" | "place" | "move" | "none"
+	nodes: GraphNode[],
+	edges: GraphEdge[]
+	editMode: "route" | "place" | "move" | "delete" | "none"
+	onNodeDrag: (nodeId: string, pos: Vector2) => void
 	startId?: string,
 	endId?: string,
 	width?: number,
@@ -46,13 +48,15 @@ export const Canvas: React.FC<CanvasProps> = (
 		endId, 
 		editMode = "none",
 		width = 1920 / 2, 
-		height = 1080 / 2
+		height = 1080 / 2,
+		onNodeDrag
 	}
 ) => {
 
-	const [localMousePos, setLocalMousePos] = useState({x: 0, y: 0})
-	const [isPointerDown, setIsPointerDown] = useState(false)
+	const [localMousePos, setLocalMousePos] = useState<Vector2>({x: 0, y: 0})
+	const [dragNodeId, setDragNodeId] = useState("")
 	const canvasRef = useRef<SVGSVGElement | null>(null)
+	const nodeMap = new Map(nodes.map(n => [n.id, n]))
 
 	const toCanvasCoords = (global: Vector2) : Vector2 => {
 		const PADDING: number = 50;
@@ -72,20 +76,31 @@ export const Canvas: React.FC<CanvasProps> = (
 	}
 
 	const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
-		if(isPointerDown) {
-			setLocalMousePos(toCanvasCoords({x: e.clientX, y: e.clientY}))
-		}
+
+		setLocalMousePos(toCanvasCoords({x: e.clientX, y: e.clientY}))
 	}
 
+
 	const handlePointerDown = (_: React.PointerEvent<SVGSVGElement>) => {
-		console.log("down")
-		setIsPointerDown(true)
 	}
 
 	const handlePointerUp = (_: React.PointerEvent<SVGSVGElement>) => {
-		console.log("upd")
-		setIsPointerDown(false)
+		setDragNodeId("")
 	}
+
+	const handleNodeDragBegin = (nodeId: string) => {
+		setDragNodeId(nodeId)
+	}
+
+	const handleNodeDragEnd = () => {
+		setDragNodeId("")
+	}
+
+	useEffect(() => {
+		if(dragNodeId) {
+			onNodeDrag(dragNodeId, localMousePos)
+		}
+	}, [localMousePos, dragNodeId])
 
 	return (
 		<>
@@ -93,13 +108,26 @@ export const Canvas: React.FC<CanvasProps> = (
 				ref={canvasRef}
 				onPointerMove={handlePointerMove}
 				viewBox={`0 0 ${width} ${height}`}
-				className={`w-[${width}px] h-[${height}px]`}
+				className={`w-[${width}px] h-[${height}px] select-none`}
 				onPointerUp={handlePointerUp}
 				onPointerDown={handlePointerDown}
 			>
 				<SvgDefs/>
 				<rect width={width} height={height} fill="url(#grid-pattern)" />
-				<Route from={localMousePos} to={{x: width, y: height}}/>
+				{edges.map(r => {
+					return <Route key={r.id} from={nodeMap.get(r.from).position} to={nodeMap.get(r.to).position}/>
+				})}
+				
+				{nodes.map(n => {
+					return <Node 
+						key={n.id}
+						id={n.id}
+						position={n.position} 
+						onDragBegin={handleNodeDragBegin}
+						onDragEnd={handleNodeDragEnd}
+						label={n.name}
+					/>
+				})}
 			</svg>
 		</>
 	)

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 //import { doDijkstra } from './dijkstra2';
-import type { Node, Edge } from '../types/graph';
+import type { GraphNode, GraphEdge } from '../types/graph';
 import { doDij } from './dijkstra';
 
-const makeCities = (...args: string[]): Node[] =>
+const makeCities = (...args: string[]): GraphNode[] =>
   args.map((name) => ({
     id: name.toLowerCase(),
     name,
@@ -14,7 +14,7 @@ const makeCities = (...args: string[]): Node[] =>
 describe('doDij', () => {
   it('finds the shortest weighted path even when a direct edge has a higher cost', () => {
 	  const cities = makeCities('A', 'B', 'C', 'D')
-	  const routes: Edge[] = [
+	  const routes: GraphEdge[] = [
 		  { id: 'r1', from: 'a', to: 'b', weight: 10 },
 		  { id: 'r2', from: 'b', to: 'c', weight: 15 },
 		  { id: 'r3', from: 'a', to: 'c', weight: 50 },
@@ -28,7 +28,7 @@ describe('doDij', () => {
 
   it('respects directed (one-way) routes vs undirected routes', () => {
     const cities = makeCities('A', 'B', 'C');
-    const routes: Edge[] = [
+    const routes: GraphEdge[] = [
       { id: 'r2', from: 'a', to: 'b', weight: 1 },
       { id: 'r3', from: 'a', to: 'c', weight: 1, oneDirection: true},
       { id: 'r4', from: 'b', to: 'c', weight: 5 },
@@ -47,7 +47,7 @@ describe('doDij', () => {
 
   it('selects shortest routes if multiple routes are connecting two same nodes', () => {
     const cities = makeCities('A', 'B', 'C');
-    const routes: Edge[] = [
+    const routes: GraphEdge[] = [
       { id: 'r1', from: 'a', to: 'b', weight: 5 },
       { id: 'r2', from: 'a', to: 'b', weight: 1 },
       { id: 'r3', from: 'c', to: 'b', weight: 3, oneDirection: true },
@@ -60,7 +60,7 @@ describe('doDij', () => {
   })
   it('if destination is the starting node, totalWeight is 0, path is the start/destination and edges are []', () => {
     const cities = makeCities('A', 'B', 'C');
-    const routes: Edge[] = [
+    const routes: GraphEdge[] = [
       { id: 'r1', from: 'a', to: 'b', weight: 5 },
       { id: 'r2', from: 'a', to: 'b', weight: 1 },
       { id: 'r3', from: 'c', to: 'b', weight: 3, oneDirection: true },
@@ -72,7 +72,7 @@ describe('doDij', () => {
   })
   it('returns empty stuff if destination is unreachable', () => {
     const cities = makeCities('A', 'B', 'C');
-    const routes: Edge[] = [
+    const routes: GraphEdge[] = [
       { id: 'r1', from: 'a', to: 'b', weight: 5 },
       { id: 'r2', from: 'a', to: 'b', weight: 1 },
       { id: 'r3', from: 'c', to: 'b', weight: 3, oneDirection: true },

@@ -1,16 +1,17 @@
+import type {Vector2} from "./math";
+
 export interface Graph {
-	[city: string] : Edge[]
+	[nodeId: string] : GraphEdge[]
 }
 
-export interface Node {
+export interface GraphNode {
 	name: string;
 	id: string;
-	x: number;
-	y: number;
+	position: Vector2;
 	type?: "city" | "intersection";
 }
 
-export interface Edge {
+export interface GraphEdge {
 	id: string;
 	from: string;
 	to: string;
