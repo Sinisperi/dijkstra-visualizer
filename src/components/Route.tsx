@@ -1,4 +1,6 @@
 import type { Vector2 } from "../types/math";
+import { getDistance } from "../engine/math";
+import {useEffect} from "react";
 
 interface RouteProps {
 	from: Vector2,
