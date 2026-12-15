@@ -8,43 +8,55 @@ interface NodeProps {
 	onDragBegin?: (nodeId: string) => void;
 	onDragEnd?: () => void;
 	onAdd?: () => void
-	edit?: boolean
+	create?: boolean
 }
 export const Node: React.FC<NodeProps> = ({ 
-	position, label, id, onDragBegin, onDragEnd, onAdd, edit = false
+	position, label, id, onDragBegin, onDragEnd, onAdd, create = false
 }) => {
 
-	const { addNode, nodes } = useGraphStore(state => state)
-
-	const [isInEditMode, setIsInEditMode] = useState(edit)
-	const [nodeName, setNodeName] = useState("")
+	const { addNode, setEditMode, editMode, editNode } = useGraphStore(state => state)
+	const [isInEditMode, setIsInEditMode] = useState(false)
+	const [nodeName, setNodeName] = useState(label)
 
 	const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
-		if(!isInEditMode) {
-			console.log("BEGGINGING DRUGGGG");
-			(e.currentTarget as Element).setPointerCapture?.(e.pointerId);
-			e.stopPropagation()
-			onDragBegin(id)
-		}
+		if(create || isInEditMode) return
+		if(editMode !== "move") return
+		(e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+		e.stopPropagation()
+		onDragBegin(id)
+	}
+
+	const handleDoubleClick = (e: React.PointerEvent<SVGSVGElement>) => {
+		if(create || isInEditMode) return
+		e.stopPropagation()
+		if(editMode !== "none") return
+		setIsInEditMode(true)
+		setEditMode("none")
 	}
 
 
 	const handlePointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
+		if(create || isInEditMode) return
+		if(editMode !== "moving") return
 		e.stopPropagation()
-		if(!isInEditMode) {
-			onDragEnd()
-		}
+		onDragEnd()
 	}
 
 	const handleNameCommit = () => {
+		if(create) {
+			addNode({name: nodeName, position, id})
+			onAdd()
+		} else {
+			editNode(id, { name: label })
+			console.log("changed name on", label)
+		}
 		setIsInEditMode(false)
-		addNode({name: nodeName, position, id})
-		onAdd()
-		console.log(nodes)
+		setEditMode("none")
 	}
 
 	return(
 		<g 
+			onDoubleClick={handleDoubleClick}
 			onPointerDown={handlePointerDown} 
 			onPointerUp={handlePointerUp}
 			transform={`translate(${position.x}, ${position.y})`}
@@ -56,9 +68,9 @@ export const Node: React.FC<NodeProps> = ({
 					fontSize="12"
 					fill="#ffffff"
 				>
-					{label}
+					{nodeName}
 				</text>
-				{isInEditMode ? (
+				{isInEditMode || create ? (
 				<foreignObject x={-45} y={-15} width={150} height={100}>
 					<input
 					autoFocus

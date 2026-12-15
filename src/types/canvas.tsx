@@ -1,1 +1,1 @@
-export type EditMode = "route" | "place" | "move" | "erase" | "none"
+export type EditMode = "edges" | "place" | "move" | "moving" | "erase" | "none"

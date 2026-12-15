@@ -12,6 +12,16 @@ interface CanvasProps {
 	height?: number
 }
 
+interface NewEdgeData {
+	from: Vector2,
+	to: Vector2
+	data: {
+		id: string,
+		from: string,
+		to: string
+		weight: 0
+	}
+}
 
 
 const SvgDefs = () => {
@@ -45,10 +55,11 @@ export const Canvas: React.FC<CanvasProps> = (
 	}
 ) => {
 
-	const { nodes, edges, editNode, editMode } = useGraphStore(state => state)
+	const { nodes, edges, editNode, editMode, setEditMode } = useGraphStore(state => state)
 	const [localMousePos, setLocalMousePos] = useState<Vector2>({x: 0, y: 0})
 	const [dragNodeId, setDragNodeId] = useState("")
 	const [newNodeData, setNewNodeData] = useState<GraphNode | null>(null)
+	const [newEdgeData, setNewEdgeData] = useState<NewEdgeData | null>(null)
 	const canvasRef = useRef<SVGSVGElement | null>(null)
 	const nodeMap = new Map(nodes.map(n => [n.id, n]))
 
@@ -91,7 +102,14 @@ export const Canvas: React.FC<CanvasProps> = (
 				return
 			}
 			case("move"): {
-				console.log("moving")
+				return
+			}
+			case("edges"): {
+				if(!newEdgeData) {
+					setNewEdgeData({from: localMousePos, to: localMousePos, data: { id: "edge-" + crypto.randomUUID().toString(), from: "", to: "", weight: 0 }})
+				} else {
+					setNewEdgeData(prev => ({...prev, to: localMousePos}))
+				}
 				return
 			}
 			default: return
@@ -103,15 +121,39 @@ export const Canvas: React.FC<CanvasProps> = (
 	}
 
 	const handleNodeDragBegin = (nodeId: string) => {
-		setDragNodeId(nodeId)
+		if(editMode === "move") {
+			setDragNodeId(nodeId)
+			setEditMode("moving")
+		}
 	}
 
 	const handleNodeDragEnd = () => {
-		setDragNodeId("")
+		if(editMode === "moving") {
+			setDragNodeId("")
+			setEditMode("move")
+		}
 	}
 
 	const handleNodeAdd = () => {
 		setNewNodeData(null)
+	}
+
+
+
+
+	const changeCursor = (): string => {
+		switch(editMode) {
+			case("edges"): 
+				return "cursor-crosshair"
+			case("place"): 
+				return "cursor-pointer"
+			case("move"):
+				return "cursor-grab"
+			case("moving"):
+				return "cursor-grabbing"
+			default: 
+				return "cursor-default"
+		}
 	}
 
 	useEffect(() => {
@@ -123,13 +165,17 @@ export const Canvas: React.FC<CanvasProps> = (
 	return (
 		<>
 			<svg 
+				
 				ref={canvasRef}
 				onClick={handleClick}
 				onPointerMove={handlePointerMove}
 				viewBox={`0 0 ${width} ${height}`}
-				className={`w-[${width}px] h-[${height}px] select-none`}
 				onPointerUp={handlePointerUp}
 				onPointerDown={handlePointerDown}
+				className={`
+					w-[${width}px] h-[${height}px] select-none
+					${changeCursor()}
+					`}
 			>
 				<SvgDefs/>
 				<rect width={width} height={height} fill="url(#grid-pattern)" />
@@ -157,10 +203,16 @@ export const Canvas: React.FC<CanvasProps> = (
 					id={newNodeData.id}
 					label={newNodeData.name}
 					position={newNodeData.position}
-					edit={true}
+					create={true}
 					onAdd={handleNodeAdd}
 					/>
 				}
+				{ newEdgeData && <Route 
+					id={newEdgeData.data.id} 
+					key={newEdgeData.data.id}
+					from={newEdgeData.from}
+					to={newEdgeData.to}
+					/> }
 			</svg>
 		</>
 	)
