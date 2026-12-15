@@ -1,31 +1,36 @@
-import {useState} from "react";
+import {useState, useCallback} from "react";
+import { useGraphStore } from "./store";
 import { Canvas } from "./components/Canvas"
-import type {GraphEdge, GraphNode} from "./types/graph"
-import type {Vector2} from "./types/math";
-const edges: GraphEdge[] = [
-  { id: 'r1', from: 'berlin', to: 'prague', weight: 280 },
-  { id: 'r2', from: 'berlin', to: 'munich', weight: 500 },
-  { id: 'r3', from: 'prague', to: 'vienna', weight: 250 },
-  { id: 'r4', from: 'munich', to: 'vienna', weight: 360 },
-  { id: 'r5', from: 'munich', to: 'zurich', weight: 270 },
-  { id: 'r6', from: 'berlin', to: 'vienna', weight: 950 },
-]
-const nodes: GraphNode[] = [
-  { id: 'berlin', name: 'Berlin', position: {x: 160, y: 150} },
-  { id: 'prague', name: 'Prague', position: {x: 370, y: 120} },
-  { id: 'vienna', name: 'Vienna', position: {x: 420, y: 290} },
-  { id: 'munich', name: 'Munich', position: {x: 230, y: 340} },
-  { id: 'zurich', name: 'Zurich', position: {x: 130, y: 420} },
-];
-export const App = () => {
-	const [graphNodes, setGraphNodes] = useState(nodes)
-	const [graphEdges, setGraphEdges] = useState(edges)
+import type { GraphEdge, GraphNode, EditMode, Vector2 } from "./types"
 
-	const handleNodeDrag = (nodeId: string, pos: Vector2) => {
-		setGraphNodes(prev => prev.map(n => {
-			if(n.id === nodeId) return {...n, position: pos }
-			return n
-		}))
+export const App = () => {
+	const { setEditMode } = useGraphStore(state => state)
+	const [startId, setStartId] = useState("")
+	const [endId, setEndId] = useState("")
+
+
+	const handleModeChange = (e: React.MouseEvent<HTMLButtonElement>) => {
+		setEditMode(e.currentTarget.name as EditMode)
 	}
-	return <div><Canvas editMode="none" nodes={graphNodes} edges={graphEdges} onNodeDrag={handleNodeDrag}/></div>
+
+	return (
+		<div className="w-full flex">
+			<section className="w-11/12">
+				<Canvas 
+					startId={startId}
+					endId={endId}
+				/>
+			</section>
+			<section className="flex w-1/12 flex-col gap-3 p-2">
+				<h3 className="">Tools</h3>
+				<ul className="border-b-2 border-slate-300 flex flex-col items-center w-full gap-1 pb-4">
+					<button name="place" onClick={handleModeChange} className="bg-green-300 p-2 w-full cursor-pointer active:scale-97 hover:bg-green-200">Place Node</button>
+					<button name="route"onClick={handleModeChange} className="bg-blue-300 p-2 w-full cursor-pointer active:scale-97 hover:bg-blue-200">Draw Routes</button>
+					<button name="move" onClick={handleModeChange} className="bg-yellow-300 p-2 w-full cursor-pointer active:scale-97 hover:bg-yellow-200">Move</button>
+					<button name="none" onClick={handleModeChange} className="bg-gray-300 p-2 w-full cursor-pointer active:scale-97 hover:bg-gray-200">Pointer</button>
+					<button name="erase" onClick={handleModeChange} className="bg-red-300 p-2 w-full cursor-pointer active:scale-97 hover:bg-red-200">Eraser</button>
+				</ul>
+			</section>
+		</div>
+   )
 }

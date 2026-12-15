@@ -1,12 +1,19 @@
+import { useGraphStore } from "../store";
 import type { Vector2 } from "../types/math";
 import { getDistance } from "../engine/math";
-import {useEffect} from "react";
+import { useEffect, useState } from "react";
 
 interface RouteProps {
 	from: Vector2,
-	to: Vector2
+	to: Vector2,
+	id: string
 }
-export const Route: React.FC<RouteProps> = ({ from, to }) => {
+export const Route: React.FC<RouteProps> = ({ from, to, id }) => {
+	const { editEdge } = useGraphStore(state => state)
+	const distance = Math.round(getDistance(from, to))
+	useEffect(() => {
+		editEdge(id, { weight: distance })
+	}, [from, to, distance])
 	return (
 		<g>
 			<line
@@ -32,9 +39,8 @@ export const Route: React.FC<RouteProps> = ({ from, to }) => {
 					fontSize="11"
 					fill="#ffffff"
 					fontWeight="600"
-				>{Math.round(getDistance(from, to))}</text>
+				>{distance}</text>
 			</g>
-
 		</g>
 	)
 }
