@@ -3,7 +3,7 @@ import type {Vector2, GraphNode, GraphEdge, EditMode} from '../types'
 import { Route, Node } from './'
 import { useGraphStore } from '../store'
 
-import { clampNum } from '../engine/math'
+import { clampNum, getDistance } from '../engine/math'
 
 interface CanvasProps {
 	startId?: string,
@@ -55,7 +55,7 @@ export const Canvas: React.FC<CanvasProps> = (
 	}
 ) => {
 
-	const { nodes, edges, editNode, editMode, setEditMode } = useGraphStore(state => state)
+	const { nodes, edges, edgeExists, editNode, editMode, setEditMode, addEdge } = useGraphStore(state => state)
 	const [localMousePos, setLocalMousePos] = useState<Vector2>({x: 0, y: 0})
 	const [dragNodeId, setDragNodeId] = useState("")
 	const [newNodeData, setNewNodeData] = useState<GraphNode | null>(null)
@@ -105,14 +105,36 @@ export const Canvas: React.FC<CanvasProps> = (
 				return
 			}
 			case("edges"): {
-				if(!newEdgeData) {
-					setNewEdgeData({from: localMousePos, to: localMousePos, data: { id: "edge-" + crypto.randomUUID().toString(), from: "", to: "", weight: 0 }})
-				} else {
-					setNewEdgeData(prev => ({...prev, to: localMousePos}))
-				}
 				return
 			}
 			default: return
+		}
+	}
+
+	const handleNodeConnect = (targetNodeId: string, position: Vector2) => {
+
+		if(!newEdgeData) {
+			console.log("first node ", targetNodeId)
+			setNewEdgeData({from: position, to: localMousePos, data: { id: "edge-" + crypto.randomUUID().toString(), from: targetNodeId, to: "", weight: 0 }})
+		} else {
+			const edgeWeight = getDistance(newEdgeData.from, position)
+			const newEdge: GraphEdge = {
+				id: newEdgeData.data.id,
+				from: newEdgeData.data.from,
+				to: targetNodeId,
+				weight: edgeWeight
+			}
+			const exists = edges.find(e => e.from === newEdge.from && e.to === newEdge.to)
+			console.log("second node ", targetNodeId, newEdge)
+			if(exists) {
+				console.log("edge exists from", newEdge.from, "to", targetNodeId)
+				console.log(edges)
+				setNewEdgeData(null)
+				return
+			}
+			addEdge(newEdge)
+			setNewEdgeData(null)
+			setEditMode("none")
 		}
 	}
 
@@ -195,6 +217,7 @@ export const Canvas: React.FC<CanvasProps> = (
 						position={n.position} 
 						onDragBegin={handleNodeDragBegin}
 						onDragEnd={handleNodeDragEnd}
+						onConnect={handleNodeConnect}
 						label={n.name}
 					/>
 				})}

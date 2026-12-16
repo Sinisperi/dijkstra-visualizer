@@ -43,8 +43,8 @@ interface GraphStore {
 
 	addNode: (nodeData: GraphNode) => void;
 	editNode: (nodeId: string, editData: NodeEditData) => void;
+	addEdge: (edgeData: GraphEdge) => void;
 	editEdge: (routeId: string, editData: EdgeEditData) => void;
-
 
 }
 
@@ -64,8 +64,17 @@ export const useGraphStore = create<GraphStore>()((set) => ({
 	editNode: (nodeId, editData) => set(state => ({
 		nodes: state.nodes.map(n => n.id === nodeId ? {...n, ...editData } : n)
 	})),
+
+	addEdge: (edgeData) => set(state => {
+		const exists = state.edges.find(e => e.from === edgeData.to && e.to === edgeData.to)
+		if(exists)
+			console.log("edge exists in state ", exists)
+		return exists ? state : { ...state, edges: [...state.edges, edgeData] }}),
+
 	editEdge: (edgeId, editData) => set(state => ({
 		edges: state.edges.map(e => e.id === edgeId ? {...e, ...editData} : e)
-	}))
+	})),
+
+
 
 }))

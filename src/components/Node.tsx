@@ -9,9 +9,10 @@ interface NodeProps {
 	onDragEnd?: () => void;
 	onAdd?: () => void
 	create?: boolean
+	onConnect?: (nodeId: string, position: Vector2) => void;
 }
 export const Node: React.FC<NodeProps> = ({ 
-	position, label, id, onDragBegin, onDragEnd, onAdd, create = false
+	position, label, id, onDragBegin, onDragEnd, onAdd, onConnect, create = false
 }) => {
 
 	const { addNode, setEditMode, editMode, editNode } = useGraphStore(state => state)
@@ -20,6 +21,9 @@ export const Node: React.FC<NodeProps> = ({
 
 	const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
 		if(create || isInEditMode) return
+		if(editMode === "edges") {
+			onConnect(id, position)
+		}
 		if(editMode !== "move") return
 		(e.currentTarget as Element).setPointerCapture?.(e.pointerId);
 		e.stopPropagation()
