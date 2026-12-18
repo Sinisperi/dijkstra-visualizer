@@ -1,4 +1,4 @@
-import type { Graph, GraphNode, GraphEdge } from '../types/graph'
+import type { Graph, GraphNode, GraphEdge } from "../types/graph"
 
 export interface Frame {
 	info: string,
@@ -44,7 +44,6 @@ const makeGraph = (cities: GraphNode[], routes: GraphEdge[]) : Graph => {
 
 export const doDij = (nodes: GraphNode[], edges: GraphEdge[], startId: string, endId: string) : DijResult => {
 	
-	const resultNodes = []
 	// weight from startId to each node
 	const weightsFromTarget: Record<string, number> = {}
 
@@ -102,6 +101,7 @@ export const doDij = (nodes: GraphNode[], edges: GraphEdge[], startId: string, e
 
 	weightsFromTarget[startId] = 0
 
+	pushFrame("Initialized successfully", startId)
 
 
 	while(true) {
