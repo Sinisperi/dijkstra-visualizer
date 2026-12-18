@@ -4,11 +4,10 @@ import type { GraphNode, GraphEdge } from '../types/graph';
 import { doDij } from './dijkstra';
 
 const makeCities = (...args: string[]): GraphNode[] =>
-  args.map((name) => ({
+  args.map((name, ind) => ({
     id: name.toLowerCase(),
     name,
-    x: 0,
-    y: 0,
+	position: {x: ind + 1 * 100, y: ind + 1 * 100} 
   }));
 
 describe('doDij', () => {

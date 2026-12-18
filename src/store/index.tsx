@@ -67,8 +67,6 @@ export const useGraphStore = create<GraphStore>()((set) => ({
 
 	addEdge: (edgeData) => set(state => {
 		const exists = state.edges.find(e => e.from === edgeData.to && e.to === edgeData.to)
-		if(exists)
-			console.log("edge exists in state ", exists)
 		return exists ? state : { ...state, edges: [...state.edges, edgeData] }}),
 
 	editEdge: (edgeId, editData) => set(state => ({

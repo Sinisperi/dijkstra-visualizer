@@ -64,7 +64,7 @@ export const Canvas: React.FC<CanvasProps> = (
 	const nodeMap = new Map(nodes.map(n => [n.id, n]))
 
 	const toCanvasCoords = (global: Vector2) : Vector2 => {
-		const PADDING: number = 50;
+		const PADDING: number = 25;
 		const ref = canvasRef.current
 		if(!ref) return {x: 0, y: 0}
 		const canvasRect = ref.getBoundingClientRect()
@@ -114,7 +114,6 @@ export const Canvas: React.FC<CanvasProps> = (
 	const handleNodeConnect = (targetNodeId: string, position: Vector2) => {
 
 		if(!newEdgeData) {
-			console.log("first node ", targetNodeId)
 			setNewEdgeData({from: position, to: localMousePos, data: { id: "edge-" + crypto.randomUUID().toString(), from: targetNodeId, to: "", weight: 0 }})
 		} else {
 			const edgeWeight = getDistance(newEdgeData.from, position)
@@ -125,10 +124,7 @@ export const Canvas: React.FC<CanvasProps> = (
 				weight: edgeWeight
 			}
 			const exists = edges.find(e => e.from === newEdge.from && e.to === newEdge.to)
-			console.log("second node ", targetNodeId, newEdge)
 			if(exists) {
-				console.log("edge exists from", newEdge.from, "to", targetNodeId)
-				console.log(edges)
 				setNewEdgeData(null)
 				return
 			}

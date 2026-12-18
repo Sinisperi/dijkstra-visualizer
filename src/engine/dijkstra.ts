@@ -1,14 +1,34 @@
-import type { Graph, Node, Edge } from '../types/graph'
+import type { Graph, GraphNode, GraphEdge } from '../types/graph'
 
-const makeGraph = (cities: Node[], routes: Edge[]) : Graph => {
-	const result = {}
+export interface Frame {
+	info: string,
+	currentNode: string | null,
+	checkingNode: string | null,
+	distances: Record<string, number>,
+	previous: Record<string, string | null>,
+	visitedIds: string[],
+	// list of reachable unvisited node ids that can be picked next
+	frontierIds: string[]
+}
+
+export interface DijResult {
+	path: string[],
+	totalWeight: number,
+	edges: string[],
+	frames: Frame[]
+}
+
+const makeGraph = (cities: GraphNode[], routes: GraphEdge[]) : Graph => {
+	const result: Graph = {}
 	for(const city of cities) {
 		result[city.id] = []
 	}
 
 	for(const route of routes) {
+		result[route.from] ??= []
 		result[route.from].push(route)
 		if(!route.oneDirection) {
+			result[route.to] ??= []
 			result[route.to].push({
 				id: route.id,
 				from: route.to,
@@ -22,73 +42,155 @@ const makeGraph = (cities: Node[], routes: Edge[]) : Graph => {
 }
 
 
-export const doDij = (cities: Node[], routes: Edge[], startId: string, endId: string) : { path: string[], totalWeight: number, edges: string[] } => {
+export const doDij = (nodes: GraphNode[], edges: GraphEdge[], startId: string, endId: string) : DijResult => {
 	
-	const nodes = []
+	const resultNodes = []
+	// weight from startId to each node
 	const weightsFromTarget: Record<string, number> = {}
-	const toVisit: string[] = [startId]
 
-	const previous: { [city: string]: string | null } = {}
+	// previous node Id on the best path to each node
+	const previous: Record<string, string | null> = {}
+	// nodes with shortest distance already found
+	const visited = new Set<string>()
 
-	const graph = makeGraph(cities, routes)
+	const graph = makeGraph(nodes, edges)
 
-	for(const city in graph) {
-		weightsFromTarget[city] = Infinity
-		previous[city] = null
+	// lookup thing to get names ( for animation frames only )
+	const nodeMap = new Map<string, GraphNode>(nodes.map(n => [n.id, n]))
+
+	const frames: Frame[] = []
+
+
+	const pushFrame = (
+		info: string,
+		currentNode: string | null,
+		checkingNode: string | null = null,
+	): void => {
+			const frontierIds = Object.keys(weightsFromTarget).filter(
+				(id) => !visited.has(id) && Number.isFinite(weightsFromTarget[id])
+			)
+			frames.push({
+				info,
+				currentNode,
+				checkingNode,
+				distances: {... weightsFromTarget},
+				previous: {...previous},
+				visitedIds: Array.from(visited),
+				frontierIds
+			})
+		}
+
+
+
+	for(const node in graph) {
+		weightsFromTarget[node] = Infinity
+		previous[node] = null
+	}
+
+
+	
+	const allNodeIds = new Set<string>([...nodes.map(n => n.id), ...Object.keys(graph)])
+	for(const nodeId of allNodeIds) {
+		weightsFromTarget[nodeId] = Infinity
+		previous[nodeId] = null
+	}
+
+	if(!allNodeIds.has(startId) || !allNodeIds.has(endId)) {
+		pushFrame("Start or end does not exist", null)
+		return { path: [], edges: [], totalWeight: Infinity, frames }
 	}
 
 	weightsFromTarget[startId] = 0
 
-	let currentCity = startId
-	while(toVisit.length) {
-		const cityToTest = toVisit.shift()
-		currentCity = cityToTest
 
 
-		for(const route of graph[currentCity] ?? []) {
-			const newWeight = weightsFromTarget[currentCity] + route.weight
+	while(true) {
+		let currentNode: string | null = null
+		let bestWeight = Infinity
 
-			if(newWeight < weightsFromTarget[route.to]) {
-				weightsFromTarget[route.to] = newWeight
-				previous[route.to] = currentCity
-				toVisit.push(route.to)
+		for(const nodeId of allNodeIds) {
+			if(visited.has(nodeId)) continue;
+			const w = weightsFromTarget[nodeId] ?? Infinity
+			if(w < bestWeight) {
+				bestWeight = w
+				currentNode = nodeId
 			}
+
 		}
+
+		if(currentNode === null || !Number.isFinite(bestWeight)) break;
+		visited.add(currentNode)
+		const currentName = nodeMap.get(currentNode)?.name ?? currentNode
+		pushFrame(`Finalized ${currentName} with weight of ${bestWeight}`, currentNode)
+		if(currentNode === endId) break;
+
+		for(const edge of graph[currentNode] ?? []) {
+			if(visited.has(edge.to)) continue;
+			const targetName = nodeMap.get(edge.to)?.name ?? edge.to
+			const newWeight = bestWeight + edge.weight
+
+			pushFrame(`Checking ${currentName} -> ${targetName} with weight ${newWeight}`,
+					  currentNode, 
+					  edge.to
+			)
+
+			if(newWeight < (weightsFromTarget[edge.to] ?? Infinity)) {
+				weightsFromTarget[edge.to] = newWeight
+				previous[edge.to] = currentNode
+				pushFrame( 
+					`Updated ${targetName} weight to ${newWeight} through %{currentName}`,
+					currentNode,
+					edge.to
+				)
+			} else {
+				pushFrame( 
+					`Kept ${targetName} weight at ${weightsFromTarget[edge.to]}`,
+					currentNode,
+					edge.to
+				)
+			}
+
+		}
+
+	}
+
+	if(!Number.isFinite(weightsFromTarget[endId])) {
+		const endName = nodeMap.get(endId)?.name ?? endId
+		pushFrame("No way to get to" + endName, null)
+		return { path: [], edges: [], totalWeight: Infinity, frames: [] }
 	}
 
 
-	let nextCity = endId
-	if(!Number.isFinite(weightsFromTarget[endId]))
+	const path: string[] = []
+	let curr: string | null = endId
 
-		return { path: [], edges: [], totalWeight: Infinity }
-
-	for(const _ in previous) {
-		if(!previous[nextCity]) continue;
-		nodes.unshift(nextCity)
-		nextCity = previous[nextCity]
+	while(curr !== null) {
+		path.unshift(curr)
+		curr = previous[curr] ?? null
 	}
-	nodes.unshift(nextCity)
 
-	const edges: string[] = []
+	const resultEdges: string[] = []
 
-	for(let i = 0; i < nodes.length - 1; i++) {
-		const curr = nodes[i]
-		const next = nodes[i + 1]
-		let minRoute: Edge = null
-		for(const r of routes) {
-			const fwd = curr === r.from && next === r.to
-			const bwd = !r.oneDirection && curr === r.to && next === r.from
+	for(let i = 0; i < path.length - 1; i++) {
+		const curr = path[i]
+		const next = path[i + 1]
+		let minEdge: GraphEdge = null
+		for(const e of edges) {
+			const fwd = curr === e.from && next === e.to
+			const bwd = !e.oneDirection && curr === e.to && next === e.from
 			if (fwd || bwd) {
-				if (!minRoute || r.weight < minRoute.weight) {
-					minRoute = r
+				if (!minEdge || e.weight < minEdge.weight) {
+					minEdge = e
 				}
 			}
 		}
-		if(minRoute){
-			edges.push(minRoute.id)
+		if(minEdge){
+			resultEdges.push(minEdge.id)
 		}
 
 	}
+
+	pushFrame(`Shortest path found with weight of ${weightsFromTarget[endId]}`, endId)
 	
-	return { path: nodes, edges: edges, totalWeight: weightsFromTarget[endId] }
+	return { path , edges: resultEdges, totalWeight: weightsFromTarget[endId], frames }
 }
